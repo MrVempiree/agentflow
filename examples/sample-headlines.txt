@@ -1,0 +1,5 @@
+CVE-2026-1042: Critical RCE in ExampleCMS file-upload handler, CVSS 9.8, patch released.
+CVE-2026-1043: Stored XSS in ExampleBlog comment plugin, CVSS 6.1, update to 2.4.1.
+New phishing campaign impersonates GitHub security alerts; MFA bypass via stolen session cookies.
+OpenSSL releases 3.4.2 fixing a moderate denial-of-service in TLS handshake parsing.
+CISA adds three actively exploited vulnerabilities to the Known Exploited Vulnerabilities catalog.

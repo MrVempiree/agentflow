@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+.eggs/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+digest.md
+README-summary.md

@@ -1,0 +1,31 @@
+# Repo README summarizer — runs fully offline with the mock provider.
+#
+# Reads this repo's README, summarises it with the configured provider,
+# and writes the summary to README-summary.md. With the mock provider the
+# summary is deterministic; switch provider.name to `openai` or `gemini`
+# (and set the matching API key env var) for a real summary.
+# Run it with:
+#   agentflow run examples/readme-summarizer.yaml
+name: readme-summarizer
+description: Summarise this repo's README into a short file.
+provider:
+  name: mock
+allow_commands: [echo]
+steps:
+  - id: readme
+    type: read_file
+    path: README.md
+  - id: summary
+    type: summarize
+    input: "{{steps.readme.output}}"
+    max_lines: 5
+  - id: save
+    type: write_file
+    path: README-summary.md
+    content: |
+      # README summary
+
+      {{steps.summary.output}}
+  - id: announce
+    type: run_command
+    command: [echo, "summary written to README-summary.md"]

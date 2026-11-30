@@ -1,0 +1,36 @@
+# Daily security-news digest — runs fully offline with the mock provider.
+#
+# Swap `read_file` for a `fetch_url` step (e.g. a CISA news feed) and set
+# provider.name to `openai` or `gemini` when you want the live version.
+# Run it with:
+#   agentflow run examples/daily-security-digest.yaml
+name: daily-security-digest
+description: Read today's security headlines and write a short digest.
+provider:
+  name: mock
+vars:
+  topic: cybersecurity
+allow_commands: [echo]
+steps:
+  - id: headlines
+    type: read_file
+    path: examples/sample-headlines.txt
+  - id: check
+    type: condition
+    expression: steps.headlines.output contains "CVE"
+  - id: digest
+    type: summarize
+    input: "{{steps.headlines.output}}"
+    max_lines: 5
+    when: steps.check.result == true
+  - id: save
+    type: write_file
+    path: digest.md
+    content: |
+      # Daily Security Digest — {{vars.topic}}
+
+      {{steps.digest.output}}
+  - id: announce
+    type: run_command
+    command: [echo, "digest written to digest.md"]
+    when: steps.save.output contains "digest.md"
