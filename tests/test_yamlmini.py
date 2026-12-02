@@ -97,6 +97,22 @@ class TestYamlMini(unittest.TestCase):
             {"steps": [{"id": "save", "content": "# Title\n\nbody\n"}, {"id": "next"}]},
         )
 
+    def test_duplicate_top_level_key_rejected(self):
+        with self.assertRaises(YamlError):
+            parse("name: one\nname: two\n")
+
+    def test_duplicate_nested_key_rejected(self):
+        with self.assertRaises(YamlError):
+            parse("provider:\n  name: mock\n  name: openai\n")
+
+    def test_duplicate_key_in_sequence_item_rejected(self):
+        with self.assertRaises(YamlError):
+            parse("steps:\n  - id: a\n    id: b\n")
+
+    def test_duplicate_key_in_flow_map_rejected(self):
+        with self.assertRaises(YamlError):
+            parse("vars: {a: 1, a: 2}\n")
+
 
 if __name__ == "__main__":
     unittest.main()

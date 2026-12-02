@@ -59,6 +59,15 @@ class TestValidation(unittest.TestCase):
         with self.assertRaises(WorkflowError):
             validate_workflow(with_steps([{"id": "a", "type": "teleport"}]))
 
+    def test_unknown_top_level_key_rejected(self):
+        # A typo'd top-level key used to be silently ignored, so the
+        # workflow ran without the setting the author thought they set.
+        with self.assertRaises(WorkflowError):
+            validate_workflow(with_steps(
+                VALID["steps"], stepps=[], allow_command=["echo"]))
+        with self.assertRaises(WorkflowError):
+            validate_workflow(with_steps(VALID["steps"], timeout=60))
+
     def test_duplicate_step_id(self):
         with self.assertRaises(WorkflowError):
             validate_workflow(with_steps([

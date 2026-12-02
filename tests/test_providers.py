@@ -89,5 +89,38 @@ class TestOpenAIHttp(unittest.TestCase):
             self.assertTrue(urlopen.called)
 
 
+class TestGeminiHttp(unittest.TestCase):
+    def test_api_key_is_a_header_not_a_url_query(self):
+        """The key must never appear in the request URL (URLs land in
+        server logs and proxies); it goes in the x-goog-api-key header."""
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        captured = {}
+
+        def fake_urlopen(request, timeout=None):
+            captured["url"] = request.full_url
+            captured["headers"] = dict(request.header_items())
+            return FakeResponse()
+
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "secret-key"}):
+            provider = GeminiProvider()
+        with mock.patch("agentflow.providers.urllib.request.urlopen",
+                        side_effect=fake_urlopen):
+            with mock.patch(
+                    "agentflow.providers.json.load",
+                    return_value={"candidates": [{"content": {"parts": [
+                        {"text": "hello back"}]}}]}):
+                self.assertEqual(provider.complete("hi"), "hello back")
+        self.assertNotIn("secret-key", captured["url"])
+        self.assertNotIn("key=", captured["url"])
+        lowered = {k.lower(): v for k, v in captured["headers"].items()}
+        self.assertEqual(lowered.get("x-goog-api-key"), "secret-key")
+
+
 if __name__ == "__main__":
     unittest.main()

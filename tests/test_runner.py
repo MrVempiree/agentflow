@@ -230,6 +230,50 @@ class TestSafety(unittest.TestCase):
         result = self._run(wf)
         self.assertFalse(result.ok)
 
+    def test_symlink_inside_workdir_pointing_out_is_rejected(self):
+        """A planted symlink must not escape the sandbox: the old
+        abspath()+commonpath() check saw 'link' as inside the workdir and
+        followed it out to the target file."""
+        outside = os.path.join(os.path.dirname(self.tmp), "outside.txt")
+        with open(outside, "w", encoding="utf-8") as handle:
+            handle.write("secret")
+        try:
+            os.symlink(outside, os.path.join(self.tmp, "link.txt"))
+            wf = make_workflow([
+                {"id": "r", "type": "read_file", "path": "link.txt"},
+            ])
+            result = self._run(wf)
+            self.assertFalse(result.ok)
+            self.assertIn("escapes the working directory",
+                          result.steps[0].detail)
+
+            wf = make_workflow([
+                {"id": "w", "type": "write_file", "path": "link.txt",
+                 "content": "pwned"},
+            ])
+            result = self._run(wf)
+            self.assertFalse(result.ok)
+            self.assertIn("escapes the working directory",
+                          result.steps[0].detail)
+            with open(outside, encoding="utf-8") as handle:
+                self.assertEqual(handle.read(), "secret")
+        finally:
+            os.unlink(outside)
+
+    def test_symlink_to_inside_file_is_allowed(self):
+        """A symlink that stays inside the workdir is harmless and still
+        works."""
+        target = os.path.join(self.tmp, "real.txt")
+        with open(target, "w", encoding="utf-8") as handle:
+            handle.write("hello")
+        os.symlink(target, os.path.join(self.tmp, "alias.txt"))
+        wf = make_workflow([
+            {"id": "r", "type": "read_file", "path": "alias.txt"},
+        ])
+        result = self._run(wf)
+        self.assertTrue(result.ok)
+        self.assertIn("hello", result.context["steps"]["r"]["output"])
+
     def test_failing_command_fails_step(self):
         wf = make_workflow([
             {"id": "c", "type": "run_command", "command": ["false"]},

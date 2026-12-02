@@ -130,9 +130,12 @@ class GeminiProvider(BaseProvider):
 
     def complete(self, prompt: str, model: str | None = None) -> str:
         model_name = model or self.model
+        # The API key is sent as a header, never in the URL query string:
+        # URLs land in server access logs, proxies and error reports, and
+        # a key in ?key= leaks there.
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model_name}:generateContent?key={self.api_key}"
+            f"{model_name}:generateContent"
         )
         payload = json.dumps(
             {"contents": [{"parts": [{"text": prompt}]}]}
@@ -140,7 +143,10 @@ class GeminiProvider(BaseProvider):
         request = urllib.request.Request(
             url,
             data=payload,
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": self.api_key,
+            },
             method="POST",
         )
         try:

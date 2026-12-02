@@ -247,8 +247,13 @@ class Runner:
             raise SafetyError(
                 f"write_file path must be relative, got absolute path {raw_path!r}"
             )
-        target = os.path.abspath(os.path.join(self.workdir, raw_path))
-        if os.path.commonpath([target, self.workdir]) != self.workdir:
+        # realpath() resolves symlinks: abspath()+commonpath() alone let a
+        # planted symlink inside the workdir point at a file outside it
+        # (e.g. link -> /etc) and the write/read would follow it out of
+        # the sandbox. Resolve both sides before comparing.
+        workdir = os.path.realpath(self.workdir)
+        target = os.path.realpath(os.path.join(workdir, raw_path))
+        if os.path.commonpath([target, workdir]) != workdir:
             raise SafetyError(
                 f"write_file path {raw_path!r} escapes the working directory"
             )

@@ -35,6 +35,14 @@ from .yamlmini import YamlError, parse as parse_yaml
 
 STEP_TYPES = ("fetch_url", "llm", "write_file", "read_file", "run_command", "summarize", "condition")
 
+# The only keys allowed at the top level of a workflow file. Anything
+# else is rejected: a typo'd key (e.g. "stepps:" or "alllow_commands:")
+# used to be silently ignored, so the workflow ran without the setting
+# the author thought they had set.
+TOP_LEVEL_KEYS = frozenset(
+    {"name", "description", "provider", "vars", "allow_commands", "steps"}
+)
+
 # Fields each step type requires / allows (besides id, type, timeout, when).
 _STEP_FIELDS: dict[str, tuple[set[str], set[str]]] = {
     "fetch_url": ({"url"}, {"method", "headers"}),
@@ -91,6 +99,12 @@ def validate_workflow(data: object, source: str = "<workflow>") -> Workflow:
     """Validate a parsed workflow mapping; returns a :class:`Workflow`."""
     if not isinstance(data, dict):
         raise WorkflowError(f"{source}: workflow must be a mapping at the top level")
+    unknown = sorted(set(data) - TOP_LEVEL_KEYS)
+    if unknown:
+        raise WorkflowError(
+            f"{source}: unknown top-level key(s): {', '.join(unknown)}; "
+            f"allowed keys: {', '.join(sorted(TOP_LEVEL_KEYS))}"
+        )
     name = data.get("name")
     if not isinstance(name, str) or not name.strip():
         raise WorkflowError(f"{source}: 'name' is required and must be a non-empty string")

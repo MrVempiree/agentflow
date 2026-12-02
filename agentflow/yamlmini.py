@@ -183,7 +183,12 @@ class _Parser:
             and nxt.indent == mapping_indent
             and not (nxt.text.startswith("- ") or nxt.text == "-")
         ):
-            result.update(self.parse_mapping(mapping_indent))
+            rest = self.parse_mapping(mapping_indent)
+            for extra_key in rest:
+                if extra_key in result:
+                    raise YamlError(
+                        f"line {line.number}: duplicate key {extra_key!r}")
+            result.update(rest)
         return result
 
     def parse_mapping(self, indent: int) -> dict:
@@ -199,6 +204,12 @@ class _Parser:
                 raise YamlError(
                     f"line {line.number}: expected 'key: value', got {line.text!r}"
                 )
+            if key in result:
+                # A repeated key used to overwrite the first value
+                # silently -- usually a copy/paste typo that then runs
+                # with the wrong value. Reject it instead.
+                raise YamlError(
+                    f"line {line.number}: duplicate key {key!r}")
             self.next()
             result[key] = self._parse_mapping_entry(key, value, line, indent)
         return result
@@ -377,5 +388,7 @@ def _parse_flow_map(text: str, lineno: int) -> dict:
         key, sep, value = _split_key(part.strip())
         if not sep:
             raise YamlError(f"line {lineno}: bad flow map entry: {part!r}")
+        if key in result:
+            raise YamlError(f"line {lineno}: duplicate key {key!r}")
         result[key] = _parse_scalar(value, lineno)
     return result
